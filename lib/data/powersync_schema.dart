@@ -221,6 +221,8 @@ const schema = Schema([
     Column.text('voter_id'),
     Column.text('reason'),
     Column.text('flagged_by'),
+    // Evidence photo in the blocklist-images bucket.
+    Column.text('photo_path'),
     Column.text('created_at'),
   ], indexes: [
     Index('voter', [IndexedColumn('voter_id')]),

@@ -20,6 +20,7 @@ import '../providers/voter_provider.dart';
 import '../core/ph_time.dart';
 import 'form_fields.dart';
 import 'household_view_dialog.dart';
+import 'voter_blocklist_dialog.dart';
 
 enum MemberFormStep {
   encodingSet, // Step 0: LGU / barangay / purok shared by the batch being encoded
@@ -71,6 +72,9 @@ class DependentMemberData {
   Timer? matchDebounce;
   List<VoterSearchResult> possibleMatches = [];
   bool fromVoterRecord = false;
+  // The voter picked for this row from the voter search, to check the blocklist
+  VoterSearchResult? pickedVoter;
+  String? get voterId => pickedVoter?.id;
 
   // TROPA members already encoded who may be this person, and the ones the encoder said are not
   List<Map<String, dynamic>> encodedMatches = [];
@@ -143,6 +147,11 @@ class _MemberFormDialogState extends ConsumerState<MemberFormDialog> {
   // while encoding (see _scheduleEncodedCheck) so a duplicate is caught before the whole form is filled
   Timer? _encodedDebounce;
   String _encodedSig = '';
+
+  // Blocklist (Tropa Finder HOLD) entries for the voters on screen: search results, the picked voter
+  // and household members picked from the voter search. Keyed by `voters.id`.
+  Map<String, VoterFlag> _blocklist = {};
+  String _blocklistSig = '';
   List<Map<String, dynamic>> _encodedMatches = [];
   final Set<String> _encodedDismissed = {};
 
@@ -604,6 +613,7 @@ class _MemberFormDialogState extends ConsumerState<MemberFormDialog> {
     if (depIndex != null && depIndex < _dependentMembers.length) {
       final dep = _dependentMembers[depIndex];
       dep.fromVoterRecord = true;
+      dep.pickedVoter = voter;
       dep.matchDebounce?.cancel();
       setState(() {
         dep.possibleMatches = [];
@@ -1096,6 +1106,9 @@ class _MemberFormDialogState extends ConsumerState<MemberFormDialog> {
     // show the likely matches and let the encoder go back or save anyway.
     if (widget.existing == null && !await _confirmPossibleDuplicates()) return false;
     if (!mounted) return false;
+    // On the Tropa Finder blocklist (HOLD): warn before adding them as a member.
+    if (widget.existing == null && !await _confirmBlocklisted()) return false;
+    if (!mounted) return false;
 
     setState(() => _isSaving = true);
     try {
@@ -1331,6 +1344,103 @@ class _MemberFormDialogState extends ConsumerState<MemberFormDialog> {
     });
   }
 
+  /// Runs on every build: when the voters on screen change, looks up which are blocklisted.
+  void _scheduleBlocklistCheck() {
+    final ids = <String>{
+      for (final v in _searchResults) v.id,
+      if (_selectedVoter != null) _selectedVoter!.id,
+      for (final d in _dependentMembers)
+        if (d.voterId != null) d.voterId!,
+    }.toList()
+      ..sort();
+    final sig = ids.join(',');
+    if (sig == _blocklistSig) return;
+    _blocklistSig = sig;
+    ref.read(supabaseServiceProvider).blocklistEntries(ids).then((found) {
+      if (mounted && sig == _blocklistSig) setState(() => _blocklist = found);
+    }).catchError((_) {});
+  }
+
+  VoterFlag? _blocklistFor(String? voterId) => voterId == null ? null : _blocklist[voterId];
+
+  /// Opens a blocklist entry; afterwards re-checks, in case an admin removed it.
+  Future<void> _openBlocklistEntry(Voter voter) async {
+    await showBlocklistDetailsDialog(context, voter);
+    if (mounted) setState(() => _blocklistSig = '');
+  }
+
+  /// Red HOLD badge for a blocklisted search result (tap for the entry), or null.
+  Widget? _holdBadge(VoterSearchResult v) {
+    final flag = _blocklistFor(v.id);
+    if (flag == null) return null;
+    return Tooltip(
+      message: 'Blocklisted: ${flag.reason ?? 'no reason given'}',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => _openBlocklistEntry(v.asVoter(isFlagged: true, flagReason: flag.reason)),
+        child: const TropaBadge('HOLD', color: TropaColors.error, icon: Icons.block),
+      ),
+    );
+  }
+
+  /// Everyone being added who is on the blocklist: by the voter picked for them, or else (typed by
+  /// hand) by an exact last + first name match in the installed voter list.
+  Future<List<({String adding, Voter voter, VoterFlag flag})>> _blocklistedPeople() async {
+    final service = ref.read(supabaseServiceProvider);
+    String nameOf(TextEditingController last, TextEditingController first, TextEditingController middle) => [
+          '${last.text.trim().toUpperCase()},',
+          first.text.trim().toUpperCase(),
+          middle.text.trim().toUpperCase(),
+        ].where((s) => s.isNotEmpty).join(' ');
+    final people = <({String adding, String? voterId, VoterSearchResult? picked, String last, String first})>[
+      (
+        adding: nameOf(_lastNameCtrl, _firstNameCtrl, _middleNameCtrl),
+        voterId: _selectedVoter?.id,
+        picked: _selectedVoter,
+        last: _lastNameCtrl.text,
+        first: _firstNameCtrl.text,
+      ),
+      for (final d in _isHouseholdLeader ? _dependentMembers : const <DependentMemberData>[])
+        if (d.lastNameCtrl.text.trim().isNotEmpty && d.firstNameCtrl.text.trim().isNotEmpty)
+          (
+            adding: nameOf(d.lastNameCtrl, d.firstNameCtrl, d.middleNameCtrl),
+            voterId: d.voterId,
+            picked: d.pickedVoter,
+            last: d.lastNameCtrl.text,
+            first: d.firstNameCtrl.text,
+          ),
+    ];
+    final byId = await service.blocklistEntries([for (final p in people) if (p.voterId != null) p.voterId!]);
+    final hits = <({String adding, Voter voter, VoterFlag flag})>[];
+    for (final p in people) {
+      final flag = p.voterId == null ? null : byId[p.voterId];
+      if (flag != null) {
+        hits.add((adding: p.adding, voter: p.picked!.asVoter(isFlagged: true, flagReason: flag.reason), flag: flag));
+      } else if (p.voterId == null) {
+        for (final m in await service.blocklistedVotersNamed(p.last, p.first)) {
+          hits.add((adding: p.adding, voter: m.voter, flag: m.flag));
+        }
+      }
+    }
+    return hits;
+  }
+
+  /// Warns before adding anyone on the blocklist. Returns true to go on saving.
+  Future<bool> _confirmBlocklisted() async {
+    final List<({String adding, Voter voter, VoterFlag flag})> hits;
+    try {
+      hits = await _blocklistedPeople();
+    } catch (_) {
+      return true; // the check is a courtesy: never block a save because it failed
+    }
+    if (hits.isEmpty || !mounted) return mounted;
+    final proceed = await showTropaDialog<bool>(
+      context: context,
+      builder: (_) => _BlocklistedWarningDialog(hits: hits),
+    );
+    return proceed == true;
+  }
+
   /// Checks the member and their household member cards against everyone already encoded in the
   /// barangay. Returns true to go on saving: nothing matched (apart from records the encoder already
   /// marked "Not the same person"), or the encoder chose "Save anyway".
@@ -1442,6 +1552,7 @@ class _MemberFormDialogState extends ConsumerState<MemberFormDialog> {
     ref.watch(locationsProvider);
     ref.watch(barangayStartMonthsProvider);
     _scheduleEncodedCheck();
+    _scheduleBlocklistCheck();
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final dlgBg = TropaColors.cardOf(context);
     final textCol = TropaColors.textHigh(context);
@@ -1843,6 +1954,10 @@ class _MemberFormDialogState extends ConsumerState<MemberFormDialog> {
                                             style: cell.copyWith(fontWeight: FontWeight.w700)),
                                         const SizedBox(height: 2),
                                         Text('${v.barangay}, ${v.lgu} · ${v.status.toUpperCase()}', style: mutedCell),
+                                        if (_holdBadge(v) case final hold?) ...[
+                                          const SizedBox(height: 4),
+                                          hold,
+                                        ],
                                       ],
                                     ),
                                   ),
@@ -1868,21 +1983,29 @@ class _MemberFormDialogState extends ConsumerState<MemberFormDialog> {
                                   flex: 4,
                                   child: Align(
                                     alignment: Alignment.centerLeft,
-                                    child: Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                                      decoration: BoxDecoration(
-                                        color: TropaColors.chipOf(context),
-                                        borderRadius: BorderRadius.circular(4),
-                                      ),
-                                      child: Text(
-                                        v.status.toUpperCase(),
-                                        style: GoogleFonts.inter(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          letterSpacing: 0.3,
-                                          color: textCol,
+                                    child: Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      crossAxisAlignment: WrapCrossAlignment.center,
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                          decoration: BoxDecoration(
+                                            color: TropaColors.chipOf(context),
+                                            borderRadius: BorderRadius.circular(4),
+                                          ),
+                                          child: Text(
+                                            v.status.toUpperCase(),
+                                            style: GoogleFonts.inter(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              letterSpacing: 0.3,
+                                              color: textCol,
+                                            ),
+                                          ),
                                         ),
-                                      ),
+                                        if (_holdBadge(v) case final hold?) hold,
+                                      ],
                                     ),
                                   ),
                                 ),
@@ -3162,6 +3285,8 @@ class _MemberFormDialogState extends ConsumerState<MemberFormDialog> {
 
   Widget _buildVoterFoundBanner(bool isDark, Color borderCol, Color textCol, Color subtextCol, Color primaryCol) {
     final voter = _selectedVoter!;
+    final flag = _blocklistFor(voter.id);
+    if (flag != null) return _buildBlocklistedVoterBanner(voter, flag, isDark);
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
       decoration: BoxDecoration(
@@ -3198,6 +3323,58 @@ class _MemberFormDialogState extends ConsumerState<MemberFormDialog> {
           ),
           IconButton(
             icon: Icon(Icons.close, size: 18, color: primaryCol),
+            tooltip: 'Clear and re-search voter',
+            onPressed: () {
+              setState(() {
+                _selectedVoter = null;
+                if (widget.existing == null) _isVoter = false;
+                _searchFromForm = true;
+                _currentStep = MemberFormStep.voterSearch;
+              });
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The "Voter found" banner for a voter on the blocklist: red, with the reason and the entry.
+  Widget _buildBlocklistedVoterBanner(VoterSearchResult voter, VoterFlag flag, bool isDark) {
+    final errorCol = TropaColors.errorOf(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
+      decoration: BoxDecoration(
+        color: errorCol.withValues(alpha: isDark ? 0.12 : 0.05),
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: errorCol.withValues(alpha: 0.4)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.block, color: errorCol, size: 18),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'On the blocklist: ${voter.lastName}, ${voter.firstName} ${voter.middleName ?? ''}'.trim(),
+                  style: GoogleFonts.inter(fontSize: 12.5, fontWeight: FontWeight.w600, color: errorCol),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'HOLD: ${flag.reason ?? 'no reason given'}. Check with an admin before adding this voter.',
+                  style: GoogleFonts.inter(fontSize: 11.5, color: errorCol.withValues(alpha: 0.85)),
+                ),
+              ],
+            ),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(foregroundColor: errorCol),
+            onPressed: () => _openBlocklistEntry(voter.asVoter(isFlagged: true, flagReason: flag.reason)),
+            child: const Text('View entry'),
+          ),
+          IconButton(
+            icon: Icon(Icons.close, size: 18, color: errorCol),
             tooltip: 'Clear and re-search voter',
             onPressed: () {
               setState(() {
@@ -4012,6 +4189,26 @@ class _MemberFormDialogState extends ConsumerState<MemberFormDialog> {
             ],
             const SizedBox(height: 20),
             heading('Before saving'),
+            for (final name in [
+              if (_blocklistFor(_selectedVoter?.id) != null) 'This voter',
+              for (final d in _isHouseholdLeader ? _dependentMembers : const <DependentMemberData>[])
+                if (_blocklistFor(d.voterId) != null) _dependentDisplayName(d),
+            ])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.block, size: 15, color: TropaColors.errorOf(context)),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text('$name is on the blocklist (HOLD)',
+                          style: GoogleFonts.inter(
+                              fontSize: 12, fontWeight: FontWeight.w600, color: TropaColors.errorOf(context))),
+                    ),
+                  ],
+                ),
+              ),
             for (final item in checklist)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
@@ -4463,6 +4660,119 @@ class _PhMobileFormatter extends TextInputFormatter {
 /// Warning before saving someone new who may already be encoded: lists, per person being added, the
 /// existing members they may be (where, birthday, when and by whom encoded). "Go back" is the
 /// default; "Save anyway" returns true.
+/// Soft warning before adding someone on the Tropa Finder blocklist: each hit shows who is being
+/// added, the blocklisted voter, the reason and who blocklisted them, with "View entry".
+class _BlocklistedWarningDialog extends StatelessWidget {
+  final List<({String adding, Voter voter, VoterFlag flag})> hits;
+
+  const _BlocklistedWarningDialog({required this.hits});
+
+  static final _dateFmt = DateFormat('MMM d, y');
+
+  @override
+  Widget build(BuildContext context) {
+    final textCol = TropaColors.textHigh(context);
+    final subtextCol = TropaColors.textMedium(context);
+    final warn = TropaColors.errorOf(context);
+
+    return AlertDialog(
+      backgroundColor: TropaColors.cardOf(context),
+      title: Row(
+        children: [
+          Icon(Icons.block, color: warn),
+          const SizedBox(width: 8),
+          Expanded(child: Text('On the blocklist', style: TropaText.dialogTitle(textCol))),
+        ],
+      ),
+      content: SizedBox(
+        width: 560,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              hits.length == 1
+                  ? 'This person matches a voter on HOLD in Tropa Finder. Check with an admin before adding them.'
+                  : '${hits.length} people you are saving match voters on HOLD in Tropa Finder. Check with an '
+                      'admin before adding them.',
+              style: TropaText.body(subtextCol),
+            ),
+            const SizedBox(height: 12),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: warn.withValues(alpha: 0.04),
+                    border: Border.all(color: warn.withValues(alpha: 0.35)),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    children: [
+                      for (final (i, h) in hits.indexed) ...[
+                        if (i > 0) Divider(height: 1, color: warn.withValues(alpha: 0.2)),
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text('Adding: ${h.adding}', style: TropaText.meta(subtextCol)),
+                                    Text(h.voter.fullName, style: TropaText.bodyStrong(textCol)),
+                                    Text(
+                                      [h.voter.purok, h.voter.barangay, h.voter.lgu]
+                                          .where((x) => (x ?? '').trim().isNotEmpty)
+                                          .join(', '),
+                                      style: TropaText.meta(subtextCol),
+                                    ),
+                                    Text('HOLD: ${h.flag.reason ?? 'no reason given'}',
+                                        style: TropaText.meta(warn)),
+                                    if (h.flag.flaggedBy != null || h.flag.createdAt != null)
+                                      Text(
+                                        [
+                                          if (h.flag.flaggedBy != null) h.flag.flaggedBy!,
+                                          if (h.flag.createdAt != null) formatPh(_dateFmt, h.flag.createdAt!),
+                                        ].join(' · '),
+                                        style: TropaText.caption(subtextCol),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              OutlinedButton(
+                                style: OutlinedButton.styleFrom(visualDensity: VisualDensity.compact),
+                                onPressed: () => showBlocklistDetailsDialog(context, h.voter),
+                                child: const Text('View entry'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text('Save anyway', style: TextStyle(color: warn)),
+        ),
+        ElevatedButton(
+          style: TropaStyles.primaryAction(context),
+          autofocus: true,
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Go back'),
+        ),
+      ],
+    );
+  }
+}
+
 class _PossibleDuplicatesDialog extends StatelessWidget {
   /// The people being saved (lastname, firstname, middlename, birth_date), leader first.
   final List<Map<String, dynamic>> people;

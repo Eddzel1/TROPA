@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:file_picker/file_picker.dart';
 import '../core/design_system.dart';
 import '../core/motion.dart';
 import '../widgets/form_fields.dart';
@@ -12,6 +11,7 @@ import '../providers/voter_provider.dart';
 import '../providers/auth_provider.dart';
 import '../widgets/voter_snapshot_status.dart';
 import '../widgets/page_header.dart';
+import '../widgets/voter_blocklist_dialog.dart';
 import 'dues_sheet_print.dart';
 import 'voter_list_print.dart';
 
@@ -28,7 +28,7 @@ class _TropaFinderViewState extends ConsumerState<TropaFinderView> {
   final _middleNameCtrl = TextEditingController();
   Timer? _nameDebounce;
 
-  static const double _actionWidth = 96;
+  static const double _actionWidth = 72;
   /// Table columns and the `voters` column each one sorts by (PC / HHL sorts by PC).
   static const _columns = [
     (label: 'LAST NAME', flex: 3, sort: 'lastname'),
@@ -94,19 +94,36 @@ class _TropaFinderViewState extends ConsumerState<TropaFinderView> {
   Widget _pageBody({required bool scroll, required EdgeInsets padding, required Widget child}) =>
       scroll ? SingleChildScrollView(padding: padding, child: child) : Padding(padding: padding, child: child);
 
-  /// Flagging voters is switched off for now; flagged voters still show HOLD.
-  static const _flaggingEnabled = false;
-
+  /// HOLD badge (opens the blocklist entry) for blocklisted voters; a Blocklist button otherwise.
   Widget _flagAction(Voter v) => v.isFlagged
-      ? const TropaBadge('HOLD', color: TropaColors.error)
-      : !_flaggingEnabled
-          ? const SizedBox.shrink()
-          : OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(foregroundColor: TropaColors.error, visualDensity: VisualDensity.compact),
-          icon: const Icon(Icons.flag_outlined, size: 16),
-          label: Text('Flag', style: TropaText.action()),
-          onPressed: () => _openFlagDialog(v),
+      ? Tooltip(
+          message: 'View blocklist entry',
+          child: InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => showBlocklistDetailsDialog(context, v),
+            child: const TropaBadge('HOLD', color: TropaColors.error, icon: Icons.block),
+          ),
+        )
+      // Quiet on every row so HOLD badges stand out; turns red on hover.
+      : IconButton(
+          tooltip: 'Blocklist voter',
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.block, size: 18),
+          hoverColor: TropaColors.errorOf(context).withValues(alpha: 0.08),
+          style: ButtonStyle(
+            foregroundColor: WidgetStateProperty.resolveWith((states) => states.contains(WidgetState.hovered)
+                ? TropaColors.errorOf(context)
+                : TropaColors.textMedium(context).withValues(alpha: 0.6)),
+          ),
+          onPressed: () => _blocklist(v),
         );
+
+  Future<void> _blocklist(Voter v) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (await showBlocklistVoterDialog(context, v)) {
+      messenger.showSnackBar(SnackBar(content: Text('${v.fullName} added to the blocklist')));
+    }
+  }
 
   /// Phone/tablet row: name, location, status and PC/HHL stacked, flag action on the right.
   Widget _stackedVoterRow(Voter v, String statusText, Color textCol, Color subtextCol, Color primaryCol) {
@@ -302,6 +319,7 @@ class _TropaFinderViewState extends ConsumerState<TropaFinderView> {
       f.lgu == 'All' ? 'All LGUs' : f.lgu,
       f.status == 'All' ? 'MEMBER / HHL / PC' : f.status,
       if (f.notTropaMember) 'Not member',
+      if (f.flaggedOnly == true) 'Blocklisted',
       if ([f.lastName, f.firstName, f.middleName].any((s) => s.isNotEmpty))
         'Name: ${[f.lastName, f.firstName, f.middleName].where((s) => s.isNotEmpty).join(' ')}',
     ].join('  •  ');
@@ -407,50 +425,6 @@ class _TropaFinderViewState extends ConsumerState<TropaFinderView> {
     );
   }
 
-  void _openFlagDialog(Voter voter) {
-    final reasonCtrl = TextEditingController(text: 'Dual Precinct Registration Hold');
-    final dlgBg = TropaColors.cardOf(context);
-    final dlgText = TropaColors.textHigh(context);
-
-    showTropaDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: dlgBg,
-        title: Text('Flag Voter Record', style: TropaText.dialogTitle(TropaColors.error)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Add ${voter.fullName} to Discrepancy Watchlist.', style: TropaText.body(dlgText)),
-            const SizedBox(height: 14),
-            LabeledField(
-              label: 'Flagging Audit Reason *',
-              child: TextField(
-                inputFormatters: const [UpperCaseFormatter()],
-                textCapitalization: TextCapitalization.characters,
-                style: TropaStyles.fieldText(context),
-                controller: reasonCtrl,
-                decoration: TropaStyles.formField(context),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-                backgroundColor: TropaColors.errorOf(context), foregroundColor: TropaColors.onErrorOf(context)),
-            onPressed: () async {
-              await ref.read(voterNotifierProvider.notifier).flagVoter(voter.id, reasonCtrl.text.trim());
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-            child: const Text('Flag / Hold Record'),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final votersAsync = ref.watch(voterNotifierProvider);
@@ -497,28 +471,6 @@ class _TropaFinderViewState extends ConsumerState<TropaFinderView> {
                   icon: const Icon(Icons.print_outlined, size: 18),
                   label: const Text('Print List'),
                   onPressed: _printList,
-                ),
-                OutlinedButton.icon(
-                  style: TropaStyles.secondaryAction(context),
-                  icon: const Icon(Icons.upload_file, size: 18),
-                  label: const Text('Upload Blocklist CSV'),
-                  onPressed: () async {
-                    final result =
-                        await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: ['csv']);
-                    if (result != null && result.files.first.bytes != null) {
-                      final service = ref.read(supabaseServiceProvider);
-                      await service.uploadVoterBlocklist(
-                        bytes: result.files.first.bytes!,
-                        fileName: result.files.first.name,
-                      );
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                              content: Text('Uploaded ${result.files.first.name} to voter_blocklist storage bucket.')),
-                        );
-                      }
-                    }
-                  },
                 ),
               ],
             ),
@@ -608,11 +560,23 @@ class _TropaFinderViewState extends ConsumerState<TropaFinderView> {
                 Expanded(
                   child: Align(
                     alignment: Alignment.centerLeft,
-                    child: FilterChip(
-                      label: Text('Not member', style: TropaText.body(textCol)),
-                      tooltip: 'Voters with no matching cooperative member record',
-                      selected: filter.notTropaMember,
-                      onSelected: (sel) => _applyFilter((f) => f.copyWith(notTropaMember: sel)),
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        FilterChip(
+                          label: Text('Not member', style: TropaText.body(textCol)),
+                          tooltip: 'Voters with no matching cooperative member record',
+                          selected: filter.notTropaMember,
+                          onSelected: (sel) => _applyFilter((f) => f.copyWith(notTropaMember: sel)),
+                        ),
+                        FilterChip(
+                          label: Text('Blocklisted', style: TropaText.body(textCol)),
+                          tooltip: 'Only voters on HOLD',
+                          selected: filter.flaggedOnly == true,
+                          onSelected: (sel) => _applyFilter((f) => f.copyWith(flaggedOnly: sel)),
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -639,7 +603,9 @@ class _TropaFinderViewState extends ConsumerState<TropaFinderView> {
                   if (voters.isEmpty) {
                     return Center(
                       child: Text(
-                          filter.notTropaMember
+                          filter.flaggedOnly == true
+                              ? 'No blocklisted voters match these filters.'
+                              : filter.notTropaMember
                               ? 'No non-members match these filters.'
                               : 'No MEMBER / HHL / PC voters match these filters.',
                           style: TropaText.body(subtextCol)),
@@ -677,7 +643,7 @@ class _TropaFinderViewState extends ConsumerState<TropaFinderView> {
                             child: Row(
                               children: [
                                 for (final c in _columns) _sortHeader(c, filter, subtextCol, primaryCol),
-                                const SizedBox(width: _flaggingEnabled ? _actionWidth : 64),
+                                const SizedBox(width: _actionWidth),
                               ],
                             ),
                           ),
@@ -713,7 +679,7 @@ class _TropaFinderViewState extends ConsumerState<TropaFinderView> {
                                         _statusCell(statusText, 3, isDark, primaryCol, rowStyle),
                                         _pcHhlCell(v.pc, v.hhl, 4, rowStyle, subtextCol),
                                         SizedBox(
-                                          width: _flaggingEnabled ? _actionWidth : 64,
+                                          width: _actionWidth,
                                           child: Align(
                                             alignment: Alignment.centerRight,
                                             child: _flagAction(v),

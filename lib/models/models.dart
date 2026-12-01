@@ -1119,6 +1119,27 @@ class Voter {
   String get fullName =>
       '$lastname, $firstname${middlename != null ? ' $middlename' : ''}${ext != null ? ' $ext' : ''}';
 
+  /// This voter with a different blocklist (HOLD) state.
+  Voter withFlag(bool flagged, String? reason) => Voter(
+        id: id,
+        voterId: voterId,
+        firstname: firstname,
+        lastname: lastname,
+        middlename: middlename,
+        ext: ext,
+        lgu: lgu,
+        barangay: barangay,
+        purok: purok,
+        status: status,
+        pc: pc,
+        hhl: hhl,
+        precinctNo: precinctNo,
+        isFlagged: flagged,
+        flagReason: reason,
+        isCoopMember: isCoopMember,
+        matchedMemberId: matchedMemberId,
+      );
+
   factory Voter.fromJson(Map<String, dynamic> json) {
     // Column names vary between voters imports (e.g. `PC` vs `pc`, `ext.` vs `ext`), so match keys case-insensitively
     final lower = {for (final e in json.entries) e.key.toLowerCase(): e.value};
@@ -1164,6 +1185,42 @@ class Voter {
         'is_coop_member': isCoopMember,
         if (matchedMemberId != null) 'matched_member_id': matchedMemberId,
       };
+}
+
+/// One blocklist entry (a `voter_flags` row): why the voter is on HOLD, who put them there, and
+/// an optional evidence photo in the blocklist-images bucket.
+class VoterFlag {
+  final String id;
+  final String voterId;
+  final String? reason;
+  final String? flaggedBy;
+  final String? photoPath;
+  final DateTime? createdAt;
+
+  const VoterFlag({
+    required this.id,
+    required this.voterId,
+    this.reason,
+    this.flaggedBy,
+    this.photoPath,
+    this.createdAt,
+  });
+
+  factory VoterFlag.fromJson(Map<String, dynamic> json) {
+    String? str(String k) {
+      final v = json[k]?.toString().trim();
+      return v == null || v.isEmpty ? null : v;
+    }
+
+    return VoterFlag(
+      id: json['id']?.toString() ?? '',
+      voterId: json['voter_id']?.toString() ?? '',
+      reason: str('reason'),
+      flaggedBy: str('flagged_by'),
+      photoPath: str('photo_path'),
+      createdAt: parsePh(str('created_at')),
+    );
+  }
 }
 
 class VoterSearchResult {
@@ -1273,6 +1330,24 @@ class VoterSearchResult {
       precinctNo: str('precinct_no') ?? str('precinct') ?? (voterId != null ? 'P-$voterId' : null),
     );
   }
+
+  /// This search result as a [Voter] (for the blocklist dialogs).
+  Voter asVoter({bool isFlagged = false, String? flagReason}) => Voter(
+        id: id,
+        voterId: voterId ?? 0,
+        firstname: firstName,
+        lastname: lastName,
+        middlename: middleName,
+        ext: ext,
+        lgu: lgu,
+        barangay: barangay,
+        purok: purok,
+        status: status,
+        precinctNo: precinctNo ?? '',
+        isFlagged: isFlagged,
+        flagReason: flagReason,
+        isCoopMember: isCoopMember,
+      );
 
   factory VoterSearchResult.fromVoter(Voter v) => VoterSearchResult(
         id: v.id,

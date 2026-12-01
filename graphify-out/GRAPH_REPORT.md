@@ -1,17 +1,17 @@
-# Graph Report - TROPAV2  (2026-11-26)
+# Graph Report - TROPAV2  (2026-12-01)
 
 ## Corpus Check
-- 152 files · ~173,259 words
+- 154 files · ~178,691 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 3, .ttf 3, .toml 1)
 
 ## Summary
-- 2963 nodes · 4189 edges · 156 communities (102 shown, 54 thin omitted)
+- 3046 nodes · 4320 edges · 158 communities (109 shown, 49 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bc5bf5e6`
+- Built from commit: `126e6a1f`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -26,7 +26,7 @@
 - member_provider.dart
 - db.dart
 - 20261022000000_barangay_sync.sql
-- duesScopeProvider
+- voter_blocklist_dialog.dart
 - tropa_map_widget.dart
 - members_view.dart
 - dues_provider.dart
@@ -70,12 +70,12 @@
 - deno.d.ts
 - 20261014000000_voter_snapshot.sql
 - tropa_animated_logo.dart
-- ConsumerWidget
+- build
 - TextInputFormatter
 - dues_rate_tab.dart
 - gen_sw.mjs
 - router.dart
-- package:flutter/material.dart
+- List
 - tropa_id_card.dart
 - Cross-Platform Flutter Desktop & Web Application Architecture
 - form_tracking_status_changed_at
@@ -115,96 +115,98 @@
 - public.public_household_members
 - Widget
 - static const
-- currentAppUserProvider
+- locationsProvider
 - review_provider.dart
 - 20261023000000_barangay_start_month.sql
 - geo.dart
 - reports_view.dart
-- build
+- ConsumerWidget
 - public.public_household_members
-- package:intl/intl.dart
+- ../core/ph_time.dart
 - public.public_member_search
 - sync_status_pill.dart
-- _ReviewViewState
+- householdListNotifierProvider
 - audit_logs_view.dart
-- canPermissionProvider
+- voterNotifierProvider
 - image_compress.dart
 - public.update_household_member_counts
-- StateNotifier
+- duesAllocationsProvider
 - 20261108000000_review_dismissals.sql
 - GEMINI.md
-- CustomPainter
+- voter_registry_tab.dart
 - big_household_audit.sql
 - package:flutter/material.dart
 - 20261015000000_admin_settings.sql
-- _CollectTabState
+- ConsumerState
 - activity_logs_search_text_trgm
-- TropaBrand
-- _PromptDialog
-- DashboardView
-- _BarangayPickerDialog
+- StateNotifier
+- currentAppUserProvider
+- canPermissionProvider
+- 20261201000000_voter_blocklist.sql
+- formBatchNotifierProvider
+- String?
 - PowerSyncDatabase
 
 ## God Nodes (most connected - your core abstractions)
 1. `_` - 148 edges
-2. `supabaseServiceProvider` - 80 edges
+2. `supabaseServiceProvider` - 82 edges
 3. `build` - 23 edges
-4. `canPermissionProvider` - 17 edges
+4. `canPermissionProvider` - 19 edges
 5. `locationsProvider` - 17 edges
 6. `householdListNotifierProvider` - 15 edges
-7. `puroksProvider` - 15 edges
-8. `memberListNotifierProvider` - 14 edges
+7. `memberListNotifierProvider` - 15 edges
+8. `puroksProvider` - 15 edges
 9. `duesRatesProvider` - 13 edges
 10. `localDbProvider` - 11 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `_` --references--> `DuesBalance`  [EXTRACTED]
   lib/views/dues_view.dart → lib/core/dues_math.dart
-- `build` --references--> `pendingUploadsProvider`  [EXTRACTED]
-  lib/views/settings/device_seed_card.dart → lib/data/db.dart
 - `createBatches` --references--> `supabaseServiceProvider`  [EXTRACTED]
   lib/providers/form_tracking_provider.dart → lib/providers/auth_provider.dart
 - `deleteBatch` --references--> `supabaseServiceProvider`  [EXTRACTED]
   lib/providers/form_tracking_provider.dart → lib/providers/auth_provider.dart
 - `updateBatch` --references--> `supabaseServiceProvider`  [EXTRACTED]
   lib/providers/form_tracking_provider.dart → lib/providers/auth_provider.dart
+- `addHousehold` --references--> `supabaseServiceProvider`  [EXTRACTED]
+  lib/providers/household_provider.dart → lib/providers/auth_provider.dart
 
 ## Import Cycles
 - None detected.
 
-## Communities (156 total, 54 thin omitted)
+## Communities (158 total, 49 thin omitted)
 
 ### Community 0 - "models.dart"
 Cohesion: 0.01
-Nodes (189): action, activeMembers, ActivityLog, age, all, amount, AppPermissions, asBool (+181 more)
+Nodes (195): action, activeMembers, ActivityLog, age, all, amount, AppPermissions, asBool (+187 more)
 
 ### Community 1 - "member_form_dialog.dart"
 Cohesion: 0.01
-Nodes (216): _addDependentRow, _addDependentRowFromShortcut, _ageOn, _applyDependentSeniorRule, _applySeniorRule, _avatarBytes, _avatarName, _backToSearch (+208 more)
+Nodes (225): _addDependentRow, _addDependentRowFromShortcut, _ageOn, _applyDependentSeniorRule, _applyReligionToAll, _applySeniorRule, _avatarBytes, _avatarName (+217 more)
 
 ### Community 2 - "design_system.dart"
 Cohesion: 0.02
 Nodes (76): action, backgroundOf, badge, body, bodyStrong, borderOf, _build, _cache (+68 more)
 
 ### Community 3 - "supabase_service.dart"
-Cohesion: 0.02
-Nodes (126): _adminUsers, _checkUniqueLocation, _checkUniquePurok, clearReview, client, countAllMembers, countDuesReceipts, countHouseholdMembers (+118 more)
+Cohesion: 0.01
+Nodes (133): _adminUsers, blocklistEntries, blocklistPhotoBucket, blocklistPhotoUrl, _checkUniqueLocation, _checkUniquePurok, clearReview, client (+125 more)
 
 ### Community 5 - "household_view_dialog.dart"
 Cohesion: 0.06
-Nodes (40): householdListNotifierProvider, memberListNotifierProvider, _confirmDelete, _delete, _move, _canSeePayments, confirm, confirmAndDeleteHousehold (+32 more)
+Nodes (32): _canSave, _canSeePayments, _choice, _common, confirm, _confirmDeleteHousehold, createState, _ctrl (+24 more)
 
 ### Community 6 - "tropa_finder_view.dart"
-Cohesion: 0.07
-Nodes (29): voterFilterProvider, voterNotifierProvider, _actionWidth, _applyFilter, _applyNames, build, _cell, _columns (+21 more)
+Cohesion: 0.08
+Nodes (21): _actionWidth, _applyNames, _blocklist, _cell, _columns, createState, dispose, _filterDropdown (+13 more)
 
 ### Community 7 - "settings_common.dart"
 Cohesion: 0.04
-Nodes (42): action, actions, body, bodyStrong, border, build, caption, card (+34 more)
+Nodes (44): action, actions, body, bodyStrong, border, build, caption, card (+36 more)
 
 ### Community 8 - "member_provider.dart"
-Cohesion: 0.06
-Nodes (30): addMember, addMembersBulk, archived, barangay, _changes, copyWith, deleteMember, dispose (+22 more)
+Cohesion: 0.07
+Nodes (26): addMembersBulk, archived, barangay, _changes, copyWith, dispose, filter, firstName (+18 more)
 
 ### Community 9 - "db.dart"
 Cohesion: 0.06
@@ -214,13 +216,13 @@ Nodes (26): auth, backup, backupPhase, _connect, db, dbGeneration, _ensureVoterL
 Cohesion: 0.16
 Nodes (12): dues_payments_sync_key_idx, family_members_sync_key_idx, households_sync_key_idx, move_payments_sync_key, public.can_collect_dues_in(), public.move_member_payments_sync_key(), public.refresh_user_sync_scopes(), public.set_payment_sync_key() (+4 more)
 
-### Community 11 - "duesScopeProvider"
-Cohesion: 0.29
-Nodes (7): duesPanelProvider, duesScopeProvider, DuesCollectionView, _PaymentPanel, _PaymentPanelState, _record, _fetchPayments
+### Community 11 - "voter_blocklist_dialog.dart"
+Cohesion: 0.05
+Nodes (32): Voter, VoterFlag, _compressing, createState, _ctrl, dispose, _doubleTapAt, _error (+24 more)
 
 ### Community 12 - "tropa_map_widget.dart"
 Cohesion: 0.07
-Nodes (21): build, _buildCircles, _circles, createState, didChangeDependencies, didUpdateWidget, dispose, _hitNotifier (+13 more)
+Nodes (23): build, _buildCircles, _circles, createState, didChangeDependencies, didUpdateWidget, dispose, _hitNotifier (+15 more)
 
 ### Community 13 - "members_view.dart"
 Cohesion: 0.10
@@ -231,20 +233,20 @@ Cohesion: 0.05
 Nodes (35): DuesLedgerFilter, DuesScope, 0, allocations, barangay, barangays, copyWith, DuesFundsRow (+27 more)
 
 ### Community 15 - "desktop_scaffold.dart"
-Cohesion: 0.13
-Nodes (15): build, child, _collapseToggle, collapsible, currentPath, DesktopScaffold, inDrawer, _loadPreference (+7 more)
+Cohesion: 0.12
+Nodes (16): userPermissionsProvider, build, child, _collapseToggle, collapsible, currentPath, DesktopScaffold, inDrawer (+8 more)
 
 ### Community 16 - "form_tracking_provider.dart"
-Cohesion: 0.10
+Cohesion: 0.11
 Nodes (17): barangay, _changes, copyWith, createBatches, deleteBatch, dispose, FormTrackingFilter, lgu (+9 more)
 
 ### Community 17 - "household_provider.dart"
-Cohesion: 0.10
-Nodes (20): addHousehold, archived, barangay, _changes, copyWith, dispose, filter, getHouseholds (+12 more)
+Cohesion: 0.08
+Nodes (24): dashboardMetricsProvider, addHousehold, archived, barangay, _changes, copyWith, dispose, filter (+16 more)
 
 ### Community 18 - "user_form_dialog.dart"
 Cohesion: 0.07
-Nodes (25): _applyPreset, build, createState, dispose, _duesBarangays, _email, _firstname, _formKey (+17 more)
+Nodes (28): _applyPreset, _BarangayPickerDialog, _BarangayPickerDialogState, build, createState, dispose, _duesBarangays, _email (+20 more)
 
 ### Community 19 - "form_tracking_dialog.dart"
 Cohesion: 0.08
@@ -255,8 +257,8 @@ Cohesion: 0.06
 Nodes (33): _actionBarHeight, blocks, bold, border, build, buildDuesSheet, cell, columnHeader (+25 more)
 
 ### Community 21 - "officer_form_dialog.dart"
-Cohesion: 0.08
-Nodes (23): Officer, build, createState, current, _debounce, dispose, initialPosition, initState (+15 more)
+Cohesion: 0.07
+Nodes (25): Officer, build, createState, current, _debounce, dispose, initialPosition, initState (+17 more)
 
 ### Community 22 - "dues_view.dart"
 Cohesion: 0.03
@@ -264,7 +266,7 @@ Nodes (77): DuesMember, DuesReceipt, _, allPuroks, amount, anyLabels, balance, b
 
 ### Community 23 - "locations_tab.dart"
 Cohesion: 0.08
-Nodes (26): adminLocationsProvider, _barangay, build, _clearStartMonth, _coordValidator, createState, _deleteLocation, _deletePurok (+18 more)
+Nodes (25): _barangay, _coordValidator, createState, _deleteLocation, _deletePurok, dispose, _editLocation, _formKey (+17 more)
 
 ### Community 24 - "motion.dart"
 Cohesion: 0.07
@@ -296,19 +298,19 @@ Nodes (9): build, _count, noun, onPage, page, pageSize, shown, total (+1 more)
 
 ### Community 37 - "member_id_view.dart"
 Cohesion: 0.10
-Nodes (19): FamilyMember, _backKey, build, createState, ext, _frontKey, idNumber, member (+11 more)
+Nodes (17): FamilyMember, _backKey, build, createState, ext, _frontKey, idNumber, member (+9 more)
 
 ### Community 38 - "users_tab.dart"
 Cohesion: 0.08
-Nodes (24): AppUser, SettingsPalette, barangayNames, createState, _delete, _HeaderRow, _initials, isSelf (+16 more)
+Nodes (27): AppUser, SettingsPalette, barangayNames, _barangayNamesProvider, build, createState, _HeaderRow, _initials (+19 more)
 
 ### Community 39 - "supabaseServiceProvider"
-Cohesion: 0.09
-Nodes (33): supabaseServiceProvider, _delete, _editDate, _PrintSheetDialog, _PrintSheetDialogState, _void, HouseholdsView, MembersView (+25 more)
+Cohesion: 0.11
+Nodes (18): supabaseServiceProvider, addMember, deleteMember, setMemberArchived, transferMember, _delete, _editDate, _void (+10 more)
 
 ### Community 40 - "device_seed_card.dart"
-Cohesion: 0.07
-Nodes (26): localDbProvider, voterSnapshotStatusProvider, build, createState, DeviceSeedCard, _DeviceSeedCardState, _download, initState (+18 more)
+Cohesion: 0.16
+Nodes (11): pendingUploadsProvider, build, createState, DeviceSeedCard, _DeviceSeedCardState, _download, initState, _loading (+3 more)
 
 ### Community 41 - "device_seed_io.dart"
 Cohesion: 0.13
@@ -347,24 +349,24 @@ Cohesion: 0.07
 Nodes (27): _agePill, assignedTo, batch, _body, _cardDateFmt, _cardDateYearFmt, cardWidth, _columnGap (+19 more)
 
 ### Community 52 - "login_view.dart"
-Cohesion: 0.12
-Nodes (12): build, createState, dispose, _emailCtrl, _errorMessage, _handleLogin, initState, _isLoading (+4 more)
+Cohesion: 0.11
+Nodes (11): TropaBrand, build, createState, dispose, _emailCtrl, _errorMessage, _handleLogin, initState (+3 more)
 
 ### Community 53 - "offline_auth.dart"
-Cohesion: 0.14
-Nodes (12): _credentialKey, isLocked, _iterations, localDbOwner, _lockedKey, OfflineAuth, _ownerKey, _pbkdf2 (+4 more)
+Cohesion: 0.10
+Nodes (15): _credentialKey, isLocked, _iterations, localDbOwner, _lockedKey, OfflineAuth, _ownerKey, _pbkdf2 (+7 more)
 
 ### Community 54 - "officers_tab.dart"
-Cohesion: 0.14
-Nodes (11): Location, createState, location, _locationId, _OfficerSlate, OfficersTab, _OfficersTabState, _open (+3 more)
+Cohesion: 0.10
+Nodes (21): Location, adminLocationsProvider, officersProvider, puroksProvider, _openHouseholdDialog, build, _LocationDetail, _BarangayOfficers (+13 more)
 
 ### Community 55 - "review_view.dart"
-Cohesion: 0.10
-Nodes (16): ReviewItem, _count, createState, _dateFmt, dispose, _dropdown, _editMember, _flagColor (+8 more)
+Cohesion: 0.08
+Nodes (26): reviewFilterProvider, reviewItemsProvider, ReviewItem, build, _clear, _ClearReviewDialog, _ClearReviewDialogState, _count (+18 more)
 
 ### Community 57 - "voter_provider.dart"
 Cohesion: 0.07
-Nodes (27): barangay, _changes, copyWith, dispose, filter, firstName, flaggedOnly, flagVoter (+19 more)
+Nodes (28): barangay, _changes, copyWith, dispose, filter, firstName, flaggedOnly, flagVoter (+20 more)
 
 ### Community 58 - "dues_report_print.dart"
 Cohesion: 0.10
@@ -382,29 +384,29 @@ Nodes (5): public.apply_voter_flag(), public.is_tropa_admin(), public.voter_flag
 Cohesion: 0.06
 Nodes (27): _brandGreen, build, createState, _ctrl, _cycleMs, didChangeDependencies, dispose, dx (+19 more)
 
-### Community 63 - "ConsumerWidget"
-Cohesion: 0.19
-Nodes (12): officersProvider, puroksProvider, _LocationPickers, _ReceiptRow, _openHouseholdDialog, _LocationDetail, _BarangayOfficers, build (+4 more)
+### Community 63 - "build"
+Cohesion: 0.23
+Nodes (13): duesLedgerCountProvider, duesLedgerFilterProvider, duesLedgerPageProvider, duesLedgerTotalsProvider, duesPurokProvider, duesReceiptsProvider, duesSearchProvider, duesSelectionProvider (+5 more)
 
 ### Community 64 - "TextInputFormatter"
 Cohesion: 0.40
 Nodes (4): UpperCaseFormatter, _DateSlashFormatter, _PhicFormatter, _PhMobileFormatter
 
 ### Community 66 - "dues_rate_tab.dart"
-Cohesion: 0.12
-Nodes (14): _amount, createState, _delete, dispose, _fields, _month, _percents, _percentText (+6 more)
+Cohesion: 0.11
+Nodes (18): _amount, createState, _delete, dispose, DuesRateTab, _DuesRateTabState, _fields, _FundAllocationCard (+10 more)
 
 ### Community 67 - "gen_sw.mjs"
 Cohesion: 0.13
 Nodes (10): CANVASKIT, files, hash, indexPath, output, precache, SKIP_NAMES, templatePath (+2 more)
 
-### Community 69 - "package:flutter/material.dart"
-Cohesion: 0.12
-Nodes (11): actions, below, build, subtitle, title, titleTrailing, TropaPageHeader, build (+3 more)
+### Community 69 - "List"
+Cohesion: 0.22
+Nodes (7): actions, below, build, subtitle, title, titleTrailing, TropaPageHeader
 
 ### Community 70 - "tropa_id_card.dart"
 Cohesion: 0.04
-Nodes (51): _bar, blue, body, bodyDark, build, _c, child, children (+43 more)
+Nodes (53): _bar, blue, body, bodyDark, build, _c, child, children (+45 more)
 
 ### Community 71 - "Cross-Platform Flutter Desktop & Web Application Architecture"
 Cohesion: 0.25
@@ -424,11 +426,11 @@ Nodes (15): build, child, children, color, crossAxisAlignment, formatEditUpdate,
 
 ### Community 80 - "StatelessWidget"
 Cohesion: 0.08
-Nodes (23): _CardFrame, _Divided, _Field, _MicroText, _PhotoPlaceholder, TropaIdCardBack, TropaIdCardFront, _DuesTabs (+15 more)
+Nodes (24): _CardFrame, _Divided, _Field, _MicroText, _PhotoPlaceholder, TropaIdCardBack, TropaIdCardFront, _DuesTabs (+16 more)
 
 ### Community 81 - "membership_date_dialog.dart"
 Cohesion: 0.08
-Nodes (24): build, _countRequest, createState, _current, _firstYear, initState, location, members (+16 more)
+Nodes (26): _BarangayStartMonthDialog, _BarangayStartMonthDialogState, build, _countRequest, createState, _current, _firstYear, initState (+18 more)
 
 ### Community 84 - "public_search_view.dart"
 Cohesion: 0.04
@@ -463,24 +465,24 @@ Cohesion: 0.07
 Nodes (24): LedgerPeriod, action, actions, ActivityLogFilter, activityLogPageSize, copyWith, days, entity (+16 more)
 
 ### Community 100 - "State"
-Cohesion: 0.16
-Nodes (16): TropaStaggerIn, _TropaStaggerInState, TropaSuccessPulse, _TropaSuccessPulseState, TropaIdFlipCard, _TropaIdFlipCardState, DuesSheetPreview, _DuesSheetPreviewState (+8 more)
+Cohesion: 0.15
+Nodes (18): TropaStaggerIn, _TropaStaggerInState, TropaSuccessPulse, _TropaSuccessPulseState, TropaIdFlipCard, _TropaIdFlipCardState, DuesSheetPreview, _DuesSheetPreviewState (+10 more)
 
 ### Community 101 - "voter_list_print.dart"
 Cohesion: 0.09
 Nodes (20): bold, border, buildVoterList, cell, columnHeader, columns, columnWidths, doc (+12 more)
 
 ### Community 102 - "package:supabase_flutter/supabase_flutter.dart"
-Cohesion: 0.12
-Nodes (10): booleanColumns, jsonColumns, schema, snapshotVoterLgus, deviceSeedSupported, false, installDeviceSeed, publishDeviceSeed (+2 more)
+Cohesion: 0.10
+Nodes (11): booleanColumns, jsonColumns, schema, snapshotVoterLgus, deviceSeedSupported, false, installDeviceSeed, publishDeviceSeed (+3 more)
 
 ### Community 103 - "transfer_member_dialog.dart"
 Cohesion: 0.12
 Nodes (15): Household, build, createState, _currentHousehold, _householdPicker, initState, _isSaving, _leavesEmpty (+7 more)
 
 ### Community 106 - "package:flutter_test/flutter_test.dart"
-Cohesion: 0.06
-Nodes (21): main, main, months, main, main, today, main, member (+13 more)
+Cohesion: 0.05
+Nodes (23): main, main, months, main, main, today, main, member (+15 more)
 
 ### Community 107 - "20261021000000_member_id_number.sql"
 Cohesion: 0.47
@@ -499,24 +501,24 @@ Cohesion: 0.10
 Nodes (17): authStateStreamProvider, _blockedReason, contains, _deactivatedMessage, _endSession, _logLogin, _noAccessMessage, permissions (+9 more)
 
 ### Community 116 - "household_compare_dialog.dart"
-Cohesion: 0.10
-Nodes (18): _Column, createState, _dateFmt, _draggable, _Dragged, _groups, HouseholdCompareDialog, _HouseholdCompareDialogState (+10 more)
+Cohesion: 0.08
+Nodes (19): _kpiCard, _Column, createState, _dateFmt, _draggable, _Dragged, _groups, HouseholdCompareDialog (+11 more)
 
 ### Community 119 - "../core/design_system.dart"
-Cohesion: 0.10
-Nodes (7): _kpiCard, _confirmDelete, createState, dispose, _filterDropdown, _searchCtrl, _toggleArchived
+Cohesion: 0.12
+Nodes (14): householdFilterProvider, HouseholdListNotifier, householdMatchCountProvider, _applyFilter, build, _confirmDelete, createState, dispose (+6 more)
 
 ### Community 121 - "Widget"
-Cohesion: 0.14
-Nodes (8): build, child, KeyboardSafeBody, minHeight, padding, build, child, WebKeyboardInset
+Cohesion: 0.25
+Nodes (5): build, child, KeyboardSafeBody, minHeight, padding
 
 ### Community 122 - "static const"
-Cohesion: 0.20
-Nodes (4): _loadPreference, _prefKey, setTheme, main
+Cohesion: 0.33
+Nodes (3): _loadPreference, _prefKey, setTheme
 
-### Community 123 - "currentAppUserProvider"
-Cohesion: 0.16
-Nodes (18): adminUsersProvider, currentAppUserProvider, formBatchNotifierProvider, formTrackingFilterProvider, _applyFilter, build, _confirmDelete, FormTrackingView (+10 more)
+### Community 123 - "locationsProvider"
+Cohesion: 0.27
+Nodes (10): adminUsersProvider, barangayStartMonthsProvider, locationsProvider, build, build, FormTrackingDialog, _FormTrackingDialogState, build (+2 more)
 
 ### Community 125 - "review_provider.dart"
 Cohesion: 0.10
@@ -530,33 +532,37 @@ Nodes (11): b, barangayCenter, jitterAround, l, LatLngPoint, LocationOption, met
 Cohesion: 0.12
 Nodes (14): barangayReportProvider, reportLguFilterProvider, _breakdownTable, build, createState, _dec1, _dec2, _int (+6 more)
 
-### Community 129 - "build"
-Cohesion: 0.13
-Nodes (25): duesAllocationsProvider, duesFundsByPurokProvider, duesFundsFilterProvider, duesHouseholdResultsProvider, duesLedgerCountProvider, duesLedgerFilterProvider, duesLedgerPageProvider, duesLedgerTotalsProvider (+17 more)
+### Community 129 - "ConsumerWidget"
+Cohesion: 0.18
+Nodes (15): duesHouseholdResultsProvider, duesMemberResultsProvider, duesPurokHouseholdsProvider, duesPurokTodayProvider, duesRatesProvider, duesWalkPlaceProvider, DuesCollectionView, _HouseholdResults (+7 more)
+
+### Community 131 - "../core/ph_time.dart"
+Cohesion: 0.24
+Nodes (7): localDbProvider, voterSnapshotStatusProvider, _load, _publish, _publish, build, VoterSnapshotStatusLine
 
 ### Community 133 - "sync_status_pill.dart"
 Cohesion: 0.18
-Nodes (15): PendingUpload, pendingUploadEntriesProvider, pendingUploadsProvider, syncStateProvider, syncStatusProvider, uploadRejectionsProvider, fallbackSyncStateProvider, build (+7 more)
+Nodes (14): PendingUpload, pendingUploadEntriesProvider, syncStateProvider, syncStatusProvider, uploadRejectionsProvider, fallbackSyncStateProvider, build, compact (+6 more)
 
-### Community 134 - "_ReviewViewState"
-Cohesion: 0.28
-Nodes (9): userPermissionsProvider, reviewFilterProvider, reviewItemsProvider, build, _clear, initState, _restore, ReviewView (+1 more)
+### Community 134 - "householdListNotifierProvider"
+Cohesion: 0.18
+Nodes (14): householdListNotifierProvider, memberListNotifierProvider, _confirmDelete, _delete, _move, confirmAndDeleteHousehold, _confirmRemove, HouseholdViewDialog (+6 more)
 
 ### Community 135 - "audit_logs_view.dart"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (17): activityLogFilterProvider, activityLogsAsyncProvider, LogActionGroup, ActivityLogsView, _ActivityLogsViewState, _applyFilter, build, _clearFilters (+9 more)
 
-### Community 136 - "canPermissionProvider"
-Cohesion: 0.18
-Nodes (18): canPermissionProvider, barangayStartMonthsProvider, householdMatchCountProvider, memberCountsProvider, memberFilterProvider, MemberListNotifier, locationsProvider, purokNamesProvider (+10 more)
+### Community 136 - "voterNotifierProvider"
+Cohesion: 0.27
+Nodes (10): voterFilterProvider, voterNotifierProvider, _applyFilter, build, _goToPage, initState, TropaFinderView, _TropaFinderViewState (+2 more)
 
 ### Community 137 - "image_compress.dart"
 Cohesion: 0.13
 Nodes (13): buffer, codec, compressPhoto, descriptor, encodeJpg, flat, frame, h (+5 more)
 
-### Community 139 - "StateNotifier"
-Cohesion: 0.23
-Nodes (10): AppThemeNotifier, AppUserNotifier, FormBatchNotifier, householdFilterProvider, HouseholdListNotifier, ReviewItemsNotifier, VoterNotifier, _applyFilter (+2 more)
+### Community 139 - "duesAllocationsProvider"
+Cohesion: 0.29
+Nodes (7): duesAllocationsProvider, duesFundsByPurokProvider, duesFundsFilterProvider, _FundsTab, _print, build, _printList
 
 ### Community 140 - "20261108000000_review_dismissals.sql"
 Cohesion: 0.70
@@ -566,6 +572,10 @@ Nodes (4): log_deleted_record, public.review_dismissals, review_dismissals_creat
 Cohesion: 0.50
 Nodes (3): Design system, Formatting, graphify
 
+### Community 143 - "voter_registry_tab.dart"
+Cohesion: 0.17
+Nodes (9): build, createState, initState, _loadingManifest, _loadManifest, _manifest, _progress, VoterRegistryTab (+1 more)
+
 ### Community 145 - "package:flutter/material.dart"
 Cohesion: 0.29
 Nodes (3): main, page, scrolls
@@ -574,33 +584,53 @@ Nodes (3): main, page, scrolls
 Cohesion: 0.33
 Nodes (3): officers, officers_touch_updated_at, public.is_tropa_admin()
 
-### Community 147 - "_CollectTabState"
-Cohesion: 0.33
-Nodes (6): duesPurokProvider, duesSearchProvider, duesSelectionProvider, _CollectTab, _CollectTabState, _search
+### Community 147 - "ConsumerState"
+Cohesion: 0.24
+Nodes (9): _LedgerTab, LoginView, _LoginViewState, _BlocklistDetailsDialog, _BlocklistDetailsDialogState, _BlocklistVoterDialog, _BlocklistVoterDialogState, _FlagEntry (+1 more)
 
-### Community 151 - "DashboardView"
-Cohesion: 0.67
-Nodes (4): dashboardMetricsProvider, householdCoordinatesProvider, build, DashboardView
+### Community 149 - "StateNotifier"
+Cohesion: 0.31
+Nodes (7): AppThemeNotifier, AppUserNotifier, memberCountsProvider, MemberListNotifier, ReviewItemsNotifier, VoterNotifier, SidebarCollapsedNotifier
+
+### Community 150 - "currentAppUserProvider"
+Cohesion: 0.25
+Nodes (9): currentAppUserProvider, duesPanelProvider, duesScopeProvider, _LocationPickers, _PaymentPanel, _PaymentPanelState, _record, _fetchPayments (+1 more)
+
+### Community 151 - "canPermissionProvider"
+Cohesion: 0.16
+Nodes (14): canPermissionProvider, memberFilterProvider, purokNamesProvider, _ReceiptRow, _applyFilter, build, MembersView, _MembersViewState (+6 more)
+
+### Community 152 - "20261201000000_voter_blocklist.sql"
+Cohesion: 0.60
+Nodes (4): log_deleted_record, public.unapply_voter_flag(), voter_flags_created_at_idx, voter_flags_unapply
+
+### Community 153 - "formBatchNotifierProvider"
+Cohesion: 0.25
+Nodes (9): FormBatchNotifier, formBatchNotifierProvider, formTrackingFilterProvider, _applyFilter, _confirmDelete, FormTrackingView, _FormTrackingViewState, _move (+1 more)
+
+### Community 156 - "String?"
+Cohesion: 0.25
+Nodes (4): build, error, onRetry, StartupScreen
 
 ## Knowledge Gaps
-- **1973 isolated node(s):** `TropaColors`, `TropaTheme`, `TropaText`, `TropaStyles`, `TropaBreakpoints` (+1968 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2257 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **54 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **2029 isolated node(s):** `TropaColors`, `TropaTheme`, `TropaText`, `TropaStyles`, `TropaBreakpoints` (+2024 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 2312 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **49 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `_` connect `dues_view.dart` to `build`, `package:intl/intl.dart`, `audit_logs_view.dart`, `duesScopeProvider`, `dues_provider.dart`, `package:flutter/material.dart`, `_CollectTabState`, `locations_tab.dart`, `package:flutter_riverpod/flutter_riverpod.dart`, `package:flutter/material.dart`, `supabaseServiceProvider`, `device_seed_card.dart`, `dues_math.dart`, `login_view.dart`, `officers_tab.dart`, `dues_report_print.dart`, `ConsumerWidget`, `dues_rate_tab.dart`, `package:flutter/material.dart`, `form_fields.dart`, `StatelessWidget`, `settings_view.dart`, `theme_palettes.dart`, `../core/design_system.dart`, `Widget`, `static const`, `review_provider.dart`?**
-  _High betweenness centrality (0.097) - this node is a cross-community bridge._
+- **Why does `_` connect `dues_view.dart` to `ConsumerWidget`, `../core/ph_time.dart`, `audit_logs_view.dart`, `duesAllocationsProvider`, `dues_provider.dart`, `package:flutter/material.dart`, `ConsumerState`, `currentAppUserProvider`, `canPermissionProvider`, `locations_tab.dart`, `package:flutter_riverpod/flutter_riverpod.dart`, `String?`, `package:flutter/material.dart`, `supabaseServiceProvider`, `dues_math.dart`, `login_view.dart`, `officers_tab.dart`, `dues_report_print.dart`, `build`, `dues_rate_tab.dart`, `List`, `form_fields.dart`, `StatelessWidget`, `settings_view.dart`, `theme_palettes.dart`, `household_compare_dialog.dart`, `../core/design_system.dart`, `Widget`, `static const`?**
+  _High betweenness centrality (0.075) - this node is a cross-community bridge._
 - **What connects `TropaColors`, `TropaTheme`, `TropaText` to the rest of the system?**
-  _1973 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _2029 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `models.dart` be split into smaller, more focused modules?**
-  _Cohesion score 0.010526315789473684 - nodes in this community are weakly interconnected._
-- **Why does `supabaseServiceProvider` connect `supabaseServiceProvider` to `build`, `household_view_dialog.dart`, `_ReviewViewState`, `tropa_finder_view.dart`, `member_provider.dart`, `canPermissionProvider`, `StateNotifier`, `duesScopeProvider`, `members_view.dart`, `tropa_map_widget.dart`, `form_tracking_provider.dart`, `household_provider.dart`, `user_form_dialog.dart`, `locations_tab.dart`, `users_tab.dart`, `officers_tab.dart`, `review_view.dart`, `voter_provider.dart`, `ConsumerWidget`, `dues_rate_tab.dart`, `transfer_member_dialog.dart`, `auth_provider.dart`, `household_compare_dialog.dart`, `currentAppUserProvider`, `review_provider.dart`?**
-  _High betweenness centrality (0.008) - this node is a cross-community bridge._
+  _Cohesion score 0.01020408163265306 - nodes in this community are weakly interconnected._
+- **Why does `supabaseServiceProvider` connect `supabaseServiceProvider` to `ConsumerWidget`, `householdListNotifierProvider`, `member_provider.dart`, `voterNotifierProvider`, `duesAllocationsProvider`, `tropa_map_widget.dart`, `members_view.dart`, `form_tracking_provider.dart`, `household_provider.dart`, `user_form_dialog.dart`, `ConsumerState`, `StateNotifier`, `currentAppUserProvider`, `locations_tab.dart`, `canPermissionProvider`, `formBatchNotifierProvider`, `officer_form_dialog.dart`, `users_tab.dart`, `officers_tab.dart`, `review_view.dart`, `voter_provider.dart`, `dues_rate_tab.dart`, `membership_date_dialog.dart`, `transfer_member_dialog.dart`, `auth_provider.dart`, `household_compare_dialog.dart`, `../core/design_system.dart`, `locationsProvider`, `review_provider.dart`?**
+  _High betweenness centrality (0.012) - this node is a cross-community bridge._
 - **Should `member_form_dialog.dart` be split into smaller, more focused modules?**
-  _Cohesion score 0.008849557522123894 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.008547008547008548 - nodes in this community are weakly interconnected._
 - **Why does `Household` connect `transfer_member_dialog.dart` to `models.dart`, `member_form_dialog.dart`, `household_view_dialog.dart`, `tropa_map_widget.dart`, `members_view.dart`?**
-  _High betweenness centrality (0.003) - this node is a cross-community bridge._
+  _High betweenness centrality (0.005) - this node is a cross-community bridge._
 - **Should `design_system.dart` be split into smaller, more focused modules?**
   _Cohesion score 0.024691358024691357 - nodes in this community are weakly interconnected._

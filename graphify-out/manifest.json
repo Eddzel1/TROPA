@@ -24,9 +24,9 @@
     "semantic_hash": ""
   },
   "lib/data/powersync_schema.dart": {
-    "mtime": 1794467249.8162339,
-    "seen": 1794467301.115045,
-    "ast_hash": "7d902a3b19581792305dcd4a619f308b",
+    "mtime": 1796106902.722384,
+    "seen": 1796106906.5293162,
+    "ast_hash": "463f97a294253c2ec5ebe8c617c1891e",
     "semantic_hash": ""
   },
   "lib/data/supabase_connector.dart": {
@@ -42,15 +42,15 @@
     "semantic_hash": ""
   },
   "lib/models/models.dart": {
-    "mtime": 1795664774.2560205,
-    "seen": 1795664833.0053592,
-    "ast_hash": "ad1c8643112cd004f377debd43192a6a",
+    "mtime": 1796107902.315831,
+    "seen": 1796108000.5445042,
+    "ast_hash": "84e6b7be1d67334abccc3b7b8de05e5b",
     "semantic_hash": ""
   },
   "lib/providers/activity_log_provider.dart": {
-    "mtime": 1794972264.107618,
-    "seen": 1794972342.592056,
-    "ast_hash": "d00a9ee2feb512da96f3edb08115da4c",
+    "mtime": 1796106457.1486313,
+    "seen": 1796106565.483341,
+    "ast_hash": "16249a8c25d7f20af5edaced3203b596",
     "semantic_hash": ""
   },
   "lib/providers/auth_provider.dart": {
@@ -90,9 +90,9 @@
     "semantic_hash": ""
   },
   "lib/providers/voter_provider.dart": {
-    "mtime": 1793784854.210957,
-    "seen": 1793784897.815846,
-    "ast_hash": "203b5d4a43cb35ec5ac183e3ccc3e69c",
+    "mtime": 1796106457.148392,
+    "seen": 1796106565.483347,
+    "ast_hash": "e7ed7a1afbb1a5940eb8093d63896749",
     "semantic_hash": ""
   },
   "lib/router/router.dart": {
@@ -108,9 +108,9 @@
     "semantic_hash": ""
   },
   "lib/services/supabase_service.dart": {
-    "mtime": 1794987582.1749973,
-    "seen": 1794987619.0717728,
-    "ast_hash": "7f23111a38c57c4f8443e9326148f4fd",
+    "mtime": 1796107973.985729,
+    "seen": 1796108000.5445151,
+    "ast_hash": "0ea3eb51fa64d7d76a30606bf98abcec",
     "semantic_hash": ""
   },
   "lib/views/audit_logs_view.dart": {
@@ -168,9 +168,9 @@
     "semantic_hash": ""
   },
   "lib/views/tropa_finder_view.dart": {
-    "mtime": 1794151032.7866757,
-    "seen": 1794151125.3346,
-    "ast_hash": "758ba4816d08e0f1d60f1961f05963de",
+    "mtime": 1796107638.4882402,
+    "seen": 1796107642.663348,
+    "ast_hash": "068057ff168158e1959eb85123c02462",
     "semantic_hash": ""
   },
   "lib/widgets/desktop_scaffold.dart": {
@@ -180,15 +180,15 @@
     "semantic_hash": ""
   },
   "lib/widgets/household_view_dialog.dart": {
-    "mtime": 1795664779.9143867,
-    "seen": 1795664833.0053902,
-    "ast_hash": "c4ced1f9e9c452710070ba26f6d93064",
+    "mtime": 1795665125.8487809,
+    "seen": 1796106565.48337,
+    "ast_hash": "8934e540a46b6584d163380f1cde9740",
     "semantic_hash": ""
   },
   "lib/widgets/member_form_dialog.dart": {
-    "mtime": 1795664774.2553327,
-    "seen": 1795664833.0053918,
-    "ast_hash": "975538eabf10a2d23545c35ccc417a0f",
+    "mtime": 1796107991.3690352,
+    "seen": 1796108000.544532,
+    "ast_hash": "1be73b0bb4aacf2b96b7370bb392d0f8",
     "semantic_hash": ""
   },
   "lib/widgets/tropa_map_widget.dart": {
@@ -426,9 +426,9 @@
     "semantic_hash": ""
   },
   "docs/DESIGN.md": {
-    "mtime": 1795664794.5326285,
-    "seen": 1795664833.005434,
-    "ast_hash": "f5d23c5ef4c793caf4e3aea03407a35c",
+    "mtime": 1796108427.0862358,
+    "seen": 1796108433.647777,
+    "ast_hash": "4b2787fbb8c2a5189cbd525e77c63c2f",
     "semantic_hash": ""
   },
   "docs/architecture_spec.md": {
@@ -987,6 +987,18 @@
     "mtime": 1795664774.2622616,
     "seen": 1795664833.005424,
     "ast_hash": "1f914bf26d810a40285c391eb405ffe9",
+    "semantic_hash": ""
+  },
+  "lib/widgets/voter_blocklist_dialog.dart": {
+    "mtime": 1796108416.354906,
+    "seen": 1796108433.647742,
+    "ast_hash": "04a6a2e3afa8a5e845475a3bfa038681",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261201000000_voter_blocklist.sql": {
+    "mtime": 1796107419.3185823,
+    "seen": 1796107429.86353,
+    "ast_hash": "0850c7f9699ea7b60e03cff128996373",
     "semantic_hash": ""
   }
 }

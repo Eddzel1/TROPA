@@ -22,6 +22,7 @@ enum LogActionGroup {
     'CLEAR_REVIEW',
     'RESTORE_REVIEW',
     'FLAG_VOTER',
+    'UNFLAG_VOTER',
     'RESET_PASSWORD',
   ]),
   removed('Deleted & voided', ['DELETE', 'DELETE_USER', 'VOID', 'REMOVE_OFFICER']),

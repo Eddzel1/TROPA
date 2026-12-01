@@ -187,26 +187,30 @@ class SupabaseService {
     return url;
   }
 
-  Future<String?> uploadVoterBlocklist({
-    required Uint8List bytes,
-    required String fileName,
-  }) async {
-    final path = 'blocklists/${DateTime.now().millisecondsSinceEpoch}-$fileName';
-    final url = await uploadStorageFile(
-      bucket: 'voter_blocklist',
-      path: path,
-      bytes: bytes,
-      contentType: 'text/csv',
-    );
-    if (url != null) {
-      await logActivity(
-        action: 'UPLOAD_BLOCKLIST',
-        entityType: 'VoterBlocklist',
-        details: {'path': path, 'fileName': fileName},
-      );
+  /// Bucket for blocklist evidence photos (policies in supabase/migrations/20261201000000_voter_blocklist.sql).
+  static const blocklistPhotoBucket = 'blocklist-images';
+
+  /// Uploads a blocklist evidence photo, already compressed to JPEG (see compressPhoto), and returns
+  /// its storage path. Throws when the upload fails, so the caller doesn't blocklist without it.
+  Future<String> uploadBlocklistPhoto({required String voterId, required Uint8List bytes}) async {
+    // Same layout as the old web system's photos: one folder per voter.
+    final path = '$voterId/${DateTime.now().millisecondsSinceEpoch}.jpg';
+    try {
+      await client.storage
+          .from(blocklistPhotoBucket)
+          .uploadBinary(path, bytes, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+    } on StorageException catch (e) {
+      throw Exception('the photo could not be uploaded (${e.message})');
+    } catch (_) {
+      throw Exception('the photo could not be uploaded. Uploading a photo needs an internet connection');
     }
-    return url;
+    return path;
   }
+
+  /// Short-lived URL for a blocklist evidence photo; works whether the bucket is public or private.
+  /// Needs a connection.
+  Future<String> blocklistPhotoUrl(String path) =>
+      client.storage.from(blocklistPhotoBucket).createSignedUrl(path, 3600);
 
   // ==========================================
   // Households CRUD
@@ -1914,7 +1918,7 @@ class SupabaseService {
   }) async {
     final statuses = _voterStatusValues(status);
     if (!await _useLocalVoters(lgu)) {
-      return _getVotersOnline(
+      return _withLocalFlags(await _getVotersOnline(
           lastName: lastName,
           firstName: firstName,
           middleName: middleName,
@@ -1926,7 +1930,7 @@ class SupabaseService {
           limit: limit,
           offset: offset,
           sortBy: sortBy,
-          sortAscending: sortAscending);
+          sortAscending: sortAscending));
     }
     try {
       final w =
@@ -2009,19 +2013,107 @@ class SupabaseService {
     }
   }
 
-  /// Flags a voter. Stored in `voter_flags`, which syncs to Supabase (a trigger there also sets
-  /// `voters.is_flagged`), so this works offline.
-  Future<void> flagVoter(String id, String reason) async {
+  /// Blocklists (flags) a voter. Stored in `voter_flags`, which syncs to Supabase (a trigger there
+  /// also sets `voters.is_flagged`), so this works offline. [photoPath] comes from
+  /// [uploadBlocklistPhoto].
+  Future<void> flagVoter(String id, String reason, {String? photoPath}) async {
     await db.writeTransaction((tx) async {
       await _insert(tx, 'voter_flags', {
         'id': uuid.v4(),
         'voter_id': id,
         'reason': reason,
         'flagged_by': currentAuthUser?.email,
+        'photo_path': photoPath,
         'created_at': _now(),
       });
-      await _log(tx, action: 'FLAG_VOTER', entityType: 'Voter', entityId: id, details: {'reason': reason});
+      await _log(tx, action: 'FLAG_VOTER', entityType: 'Voter', entityId: id, details: {
+        'reason': reason,
+        if (photoPath != null) 'photo_path': photoPath,
+      });
     });
+  }
+
+  /// The voter's blocklist entries, newest first.
+  Future<List<VoterFlag>> getVoterFlags(String voterId) async {
+    final rows = await _rows('SELECT * FROM voter_flags WHERE voter_id = ? ORDER BY created_at DESC', [voterId]);
+    return rows.map(VoterFlag.fromJson).toList();
+  }
+
+  /// Newest blocklist entry for each of [voterIds] that is blocklisted (this device's synced
+  /// `voter_flags`, so it works offline).
+  Future<Map<String, VoterFlag>> blocklistEntries(Iterable<String> voterIds) async {
+    final ids = voterIds.where((i) => i.isNotEmpty).toSet().toList();
+    if (ids.isEmpty) return {};
+    final out = <String, VoterFlag>{};
+    // Stay well under SQLite's bound-parameter limit
+    for (var i = 0; i < ids.length; i += 500) {
+      final chunk = ids.sublist(i, i + 500 > ids.length ? ids.length : i + 500);
+      final rows = await _rows(
+        'SELECT * FROM voter_flags WHERE voter_id IN (${List.filled(chunk.length, '?').join(', ')}) '
+        'ORDER BY created_at DESC',
+        chunk,
+      );
+      for (final r in rows) {
+        final f = VoterFlag.fromJson(r);
+        out.putIfAbsent(f.voterId, () => f);
+      }
+    }
+    return out;
+  }
+
+  /// Blocklisted voters in the installed voter list with exactly this last and first name, for
+  /// people encoded by hand (not picked from the voter search). Empty without the voter list.
+  Future<List<({Voter voter, VoterFlag flag})>> blocklistedVotersNamed(String lastName, String firstName) async {
+    final last = lastName.trim().toUpperCase(), first = firstName.trim().toUpperCase();
+    if (last.isEmpty || first.isEmpty) return const [];
+    try {
+      final rows = await _rows(
+        '$_localVoterSelect WHERE f.voter_id IS NOT NULL '
+        'AND UPPER(TRIM(v.lastname)) = ? AND UPPER(TRIM(v.firstname)) = ? LIMIT 5',
+        [last, first],
+      );
+      final voters = rows.map(Voter.fromJson).toList();
+      final flags = await blocklistEntries(voters.map((v) => v.id));
+      return [
+        for (final v in voters)
+          if (flags[v.id] != null) (voter: v, flag: flags[v.id]!),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Takes a voter off the blocklist by deleting their `voter_flags` rows (admins only; Supabase
+  /// refuses the delete for anyone else, and a trigger there clears `voters.is_flagged`).
+  Future<void> unflagVoter(String id, {String? note}) async {
+    await db.writeTransaction((tx) async {
+      await tx.execute('DELETE FROM voter_flags WHERE voter_id = ?', [id]);
+      await _log(tx, action: 'UNFLAG_VOTER', entityType: 'Voter', entityId: id, details: {
+        if (note != null && note.isNotEmpty) 'note': note,
+      });
+    });
+  }
+
+  /// Applies this device's `voter_flags` to voters read from Supabase, so a new blocklisting shows
+  /// at once, before it has uploaded. Flags are only added here, never cleared: a device still
+  /// syncing could otherwise hide real ones.
+  Future<List<Voter>> _withLocalFlags(List<Voter> voters) async {
+    if (voters.isEmpty) return voters;
+    try {
+      final ids = [for (final v in voters) v.id];
+      final rows = await _rows(
+        'SELECT voter_id, MAX(reason) AS reason FROM voter_flags '
+        'WHERE voter_id IN (${List.filled(ids.length, '?').join(', ')}) GROUP BY voter_id',
+        ids,
+      );
+      final flags = {for (final r in rows) r['voter_id'].toString(): r['reason']?.toString()};
+      return [
+        for (final v in voters)
+          flags.containsKey(v.id) && !v.isFlagged ? v.withFlag(true, flags[v.id]) : v,
+      ];
+    } catch (_) {
+      return voters;
+    }
   }
 
   // ==========================================

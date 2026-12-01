@@ -168,6 +168,28 @@ Shadows may use black at low alpha. Any other fixed colour in screen code is a b
 ### Badges, lists and tables
 
 - `TropaBadge` gives small tinted pills for statuses and tags (TROPA MEMBER, VOTER, VOID, NEW).
+- **Blocklist (Tropa Finder):** each voter row ends in a quiet ⊘ icon button (muted grey, red on
+  hover, tooltip "Blocklist voter"), so red on the list means HOLD only. Blocklisted voters show a
+  red HOLD badge with the same icon instead; tapping it opens
+  the entry (reason, who and when, evidence photo) with "Remove from blocklist" as a red text button
+  for system admins only. A "Blocklisted" filter chip sits beside "Not member".
+  Adding a TROPA member checks the blocklist too. Voter search results show the same HOLD badge.
+  A blocklisted picked voter turns the "Voter found" banner red ("On the blocklist", with the reason
+  and "View entry"), and the summary sidebar adds a red ⊘ line under Before saving. Saving shows
+  a soft warning ("On the blocklist", Go back / Save anyway) for the member and any household
+  members, matched by the picked voter or, when typed by hand, by exact last and first name.
+- **Photo attachments** (member photo, blocklist evidence) are compressed on the device with
+  `compressPhoto` (`lib/core/image_compress.dart`) as soon as they are picked, before any upload.
+  The picker is an outlined "Attach photo" button that shows a small spinner and "Compressing…"
+  while it works; once attached, a bordered row shows a 72px thumbnail, "Compressed to 140 KB
+  (from 3.2 MB)", and Replace / Remove icon buttons.
+- **Viewing a photo** (blocklist entry): the photo leads the entry, shown whole (letterboxed on the
+  chip colour, never cropped) in a 340px frame with a small dark "Zoom" pill at the bottom right
+  and a zoom-in cursor. Clicking opens the photo viewer (`showBlocklistPhotoViewer`), the one
+  place with a black background. It has a bottom bar with zoom out / % / zoom in, Fit to screen
+  and Close, plus wheel or pinch zoom (100–800%), drag to pan, and double-click to zoom in on a spot
+  (again to fit). The reason sits under the photo as a labelled field, with "Blocklisted by …"
+  as a caption.
 - In lists, clicking a row opens the record. Row actions sit in a ⋯ menu or as small icon buttons
   on wide screens.
 - Table headers use `tableHeader` on the chip colour. Amounts are right-aligned with tabular

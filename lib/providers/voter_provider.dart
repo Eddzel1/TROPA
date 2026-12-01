@@ -204,13 +204,17 @@ class VoterNotifier extends StateNotifier<AsyncValue<List<Voter>>> {
     }
   }
 
-  Future<bool> flagVoter(String id, String reason) async {
-    try {
-      final service = ref.read(supabaseServiceProvider);
-      await service.flagVoter(id, reason);
-      return true;
-    } catch (e) {
-      return false;
-    }
+  /// Blocklists a voter. [photoPath] is an evidence photo already uploaded with
+  /// SupabaseService.uploadBlocklistPhoto. Local changes refresh the list through the watch above;
+  /// online results are refreshed here.
+  Future<void> flagVoter(String id, String reason, {String? photoPath}) async {
+    await ref.read(supabaseServiceProvider).flagVoter(id, reason, photoPath: photoPath);
+    await refresh(quiet: true);
+  }
+
+  /// Takes a voter off the blocklist (admins only).
+  Future<void> unflagVoter(String id) async {
+    await ref.read(supabaseServiceProvider).unflagVoter(id);
+    await refresh(quiet: true);
   }
 }
